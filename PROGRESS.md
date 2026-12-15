@@ -1,12 +1,12 @@
 # FINORA — Development Progress
 
-_Last updated: 2026-12-15 · Status: **all 10 phases have a working, tested core.** The data layer moved from SQL to **MongoDB**. Simplifications are listed below; nothing here claims more than what is built and tested._
+_Last updated: 2026-12-15 (Debts fixes, port 5087) · Status: **all 10 phases have a working, tested core.** The data layer moved from SQL to **MongoDB**. Simplifications are listed below; nothing here claims more than what is built and tested._
 
 ## Verification status
 
 | Suite | Command | Result (local, Windows 11, MongoDB 8 single-node replica set) |
 |---|---|---|
-| Backend tests (unit, API, security, data isolation, every module) | `pytest` | **80 passed** |
+| Backend tests (unit, API, security, data isolation, every module) | `pytest` | **82 passed** |
 | Backend lint | `ruff check .` | clean |
 | Frontend types + lint | `npm run typecheck && npm run lint` | clean |
 | Frontend production build | `npm run build` | succeeds; 31 routes prerender as static shells |
@@ -49,6 +49,13 @@ _Last updated: 2026-12-15 · Status: **all 10 phases have a working, tested core
 11. **Dashboard customisation** uses a reorder list with up/down buttons and hide toggles, not free-form grid drag-and-drop.
 12. **Goal contributions are earmarks.** They don't move money between wallets.
 13. **Tax summary** lists totals for categories marked tax-deductible. It isn't tax advice and doesn't apply any tax rules.
+
+## Fixed since the first full build
+
+- **Debts & EMIs page crashed when no debts existed yet**, so the first debt couldn't be added. The API sends no payoff strategy for an empty list, and the page now handles that. Verified in a browser: add debt → record payment → prepayment planner → snowball vs avalanche.
+- **Interest was charged on every payment.** A second payment in the same month was charged a full month's interest again. Now a month's interest is charged once, and a part payment leaves the rest of that month's interest for the next payment. Covered by a regression test.
+- The "payment too low" warning on interest-free loans with no monthly payment now says that no payment is set.
+- **The web app is served on port 5087** (Docker, `npm start`, and the README section for the Raspberry Pi 5).
 
 ## Known issues
 

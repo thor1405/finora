@@ -44,18 +44,18 @@ export function DebtsView() {
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
         <StatTile label="Total owed"><Money minor={d.total_minor} currency={currency} /></StatTile>
         <StatTile label="Minimum payments / month"><Money minor={d.monthly_minimum_minor} currency={currency} /></StatTile>
-        <StatTile label="Debt-free (estimate)" hint="Paying minimums only">{d.avalanche?.debt_free_month ?? "—"}</StatTile>
+        <StatTile label="Debt-free (estimate)" hint="Minimum payments; each cleared debt's payment rolls to the next">{d.avalanche?.debt_free_month ?? "—"}</StatTile>
       </div>
       {d.debts.length === 0 ? <Card><EmptyState icon={CreditCard} title="No debts tracked" body="Add loans, EMIs or credit-card balances to see payoff dates and interest." /></Card> : (
         <div className="grid gap-4 md:grid-cols-2">
           {d.debts.map((x) => (
             <Card key={x.id} className="p-5">
               <div className="flex items-start gap-2"><div className="flex-1"><p className="font-semibold">{x.name}</p><p className="text-[12.5px] text-subtle">{KINDS.find((k) => k[0] === x.kind)?.[1]}{x.lender ? ` · ${x.lender}` : ""} · {x.annual_rate_pct}% a year</p></div>
-                {x.never_paid_off ? <Badge tone="negative">Payment too low</Badge> : <Badge>paid off {x.payoff_month}</Badge>}</div>
+                {x.never_paid_off ? <Badge tone="negative">{x.min_payment_minor === 0 ? "No payment set" : "Payment too low"}</Badge> : <Badge>paid off {x.payoff_month}</Badge>}</div>
               <p className="mt-4 text-[22px] font-semibold"><Money minor={x.balance_minor} currency={currency} /></p>
               <Progress className="mt-2" value={x.principal_minor ? (1 - x.balance_minor / x.principal_minor) * 100 : 0} label={`${x.name} repaid`} />
               <p className="mt-2 text-[12.5px] text-muted">EMI <Money minor={x.min_payment_minor} currency={currency} />{x.due_day ? ` on day ${x.due_day}` : ""}{x.remaining_interest_minor !== null ? <> · ≈ <Money minor={x.remaining_interest_minor} currency={currency} /> interest left</> : null}</p>
-              {x.never_paid_off && <p className="mt-1 text-[12.5px] text-negative">At this payment the balance never reaches zero — the interest is larger than the payment.</p>}
+              {x.never_paid_off && <p className="mt-1 text-[12.5px] text-negative">{x.min_payment_minor === 0 ? "No monthly payment is set, so there is no payoff date yet." : "At this payment the balance never reaches zero — the interest is at least as large as the payment."}</p>}
               <div className="mt-4 flex gap-1">
                 <Button size="sm" variant="secondary" onClick={() => setPaying(x)}>Record payment</Button>
                 <Button size="sm" variant="ghost" onClick={() => setPlanning(x)}>Prepayment planner</Button>

@@ -15,11 +15,11 @@ RUN npm run build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=5087 HOSTNAME=0.0.0.0
 RUN addgroup -S finora && adduser -S finora -G finora
 COPY --from=build --chown=finora:finora /app/.next/standalone ./
 COPY --from=build --chown=finora:finora /app/.next/static ./.next/static
 COPY --from=build --chown=finora:finora /app/public ./public
 USER finora
-EXPOSE 3000
+EXPOSE 5087
 CMD ["node", "server.js"]

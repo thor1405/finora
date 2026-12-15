@@ -63,7 +63,12 @@ def record_payment(db: Database, user: dict[str, Any], did: str, amount_minor: i
     d = get(db, uid, did)
     if amount_minor <= 0:
         raise AppError("invalid_amount", "Payment must be greater than zero.", 422)
-    interest = min(_interest(d["balance_minor"], d.get("annual_rate_pct", 0)), amount_minor)
+    # A month's interest is charged once: later payments in the same month go entirely to principal.
+    month = day[:7]
+    already = sum(p.get("interest_minor", 0) for p in db.debt_payments.find(
+        {"user_id": uid, "debt_id": did, "date": {"$regex": f"^{month}"}}, {"interest_minor": 1}))
+    month_interest = max(_interest(d["balance_minor"], d.get("annual_rate_pct", 0)) - already, 0)
+    interest = min(month_interest, amount_minor)
     principal = min(amount_minor - interest, d["balance_minor"])
     txn_id = None
     if wallet_id:

@@ -112,9 +112,30 @@ docker compose up -d --build
 docker compose --profile local-db up -d --build
 ```
 
-The app is served on port 3000. The API container creates indexes on start.
+The app is served on port **5087** (change it with `FINORA_WEB_PORT`). The API isn't published on the host; the web container reaches it internally. The API container creates indexes on start.
 
-**Raspberry Pi 5:** use a 64-bit OS and the same commands; all images are multi-arch. The official MongoDB image needs an ARMv8.2-A CPU, so it runs on a Pi 5 but not a Pi 4 (use Atlas there). For public HTTPS, put Cloudflare Tunnel or Caddy in front of the `web` service. Keep `FINORA_COOKIE_SECURE=true` and set `FINORA_TRUSTED_PROXY_COUNT` to the number of proxies in front of the API.
+### Raspberry Pi 5 on port 5087
+
+Use Raspberry Pi OS **64-bit** and install Docker (`curl -fsSL https://get.docker.com | sh`). Then, in the project folder:
+
+```bash
+cp .env.example .env        # fill in FINORA_ENCRYPTION_KEYS, FINORA_SESSION_SECRET and FINORA_MONGODB_URI (or use --profile local-db)
+docker compose up -d --build
+```
+
+Open `http://<pi-address>:5087` from another device on your network. Find the address with `hostname -I`. The images are multi-arch. The bundled MongoDB image needs an ARMv8.2-A CPU, which a Pi 5 has and a Pi 4 doesn't (use Atlas on a Pi 4).
+
+**HTTP or HTTPS?** In `production` mode FINORA only sends its session cookie over HTTPS, so signing in over plain `http://<pi-address>:5087` won't work.
+
+- **Recommended:** keep `FINORA_ENVIRONMENT=production` and `FINORA_COOKIE_SECURE=true`, and put Cloudflare Tunnel or Caddy (HTTPS) in front of port 5087. Set `FINORA_PUBLIC_ORIGIN` to the HTTPS address, and set `FINORA_TRUSTED_PROXY_COUNT` to the number of proxies in front.
+- **Home network only, plain HTTP:** set `FINORA_ENVIRONMENT=development`, `FINORA_COOKIE_SECURE=false` and `FINORA_PUBLIC_ORIGIN=http://<pi-address>:5087`. Traffic, including your password, is then unencrypted on your network, and the API docs page is enabled. Don't expose this setup to the internet.
+
+**Without Docker** (Python 3.11+ and Node 22 on the Pi), run in two terminals:
+
+```bash
+cd backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+cd frontend && npm ci && npm run build && npm start      # serves on 0.0.0.0:5087
+```
 
 **Operations:**
 

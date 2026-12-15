@@ -325,3 +325,27 @@ def test_demo_default_email_can_sign_in(db, client):
     r = client.post(f"{API}/auth/login", json={"email": info["email"], "password": info["password"]})
     assert r.status_code == 200, r.text
     assert r.json()["is_demo"] is True
+
+
+def test_debts_overview_without_debts_has_no_strategies(user_client):
+    r = user_client.get(f"{API}/debts")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["debts"] == [] and body["snowball"] is None and body["avalanche"] is None
+
+
+def test_debt_interest_is_charged_once_per_month(user_client):
+    # 1,20,000.00 at 12% a year -> 1% = 1,200.00 interest a month.
+    debt = user_client.post(f"{API}/debts", json={"name": "Loan", "principal_minor": 12_000_000, "annual_rate_pct": 12,
+                                                   "min_payment_minor": 500_000})
+    assert debt.status_code == 201, debt.text
+    did = debt.json()["id"]
+    first = user_client.post(f"{API}/debts/{did}/payments", json={"amount_minor": 300_000, "date": "2026-11-05"}).json()
+    assert first["interest_minor"] == 120_000 and first["principal_minor"] == 180_000
+    second = user_client.post(f"{API}/debts/{did}/payments", json={"amount_minor": 200_000, "date": "2026-11-20"}).json()
+    assert second["interest_minor"] == 0 and second["principal_minor"] == 200_000
+    # A partial first payment leaves the rest of that month's interest for the next payment in the month.
+    third = user_client.post(f"{API}/debts/{did}/payments", json={"amount_minor": 50_000, "date": "2026-12-02"}).json()
+    fourth = user_client.post(f"{API}/debts/{did}/payments", json={"amount_minor": 500_000, "date": "2026-12-15"}).json()
+    assert third["principal_minor"] == 0
+    assert third["interest_minor"] + fourth["interest_minor"] == round((12_000_000 - 380_000) * 0.01)

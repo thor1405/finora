@@ -2,7 +2,7 @@
 #   1. cp .env.example .env   and fill in the secrets (see README)
 #   2a. MongoDB Atlas:  set FINORA_MONGODB_URI in .env, then   docker compose up -d --build
 #   2b. Local MongoDB:  leave FINORA_MONGODB_URI empty, then   docker compose --profile local-db up -d --build
-#   3. open http://localhost:3000
+#   3. open http://localhost:5087  (on a Pi: http://<pi-address>:5087)
 #
 # The local "mongo" service runs a single-node replica set (FINORA uses
 # multi-document transactions, which need one). The official mongo image is
@@ -52,7 +52,7 @@ services:
       FINORA_ENCRYPTION_KEYS: ${FINORA_ENCRYPTION_KEYS:?set FINORA_ENCRYPTION_KEYS in .env}
       FINORA_SESSION_SECRET: ${FINORA_SESSION_SECRET:?set FINORA_SESSION_SECRET in .env}
       FINORA_COOKIE_SECURE: ${FINORA_COOKIE_SECURE:-true}
-      FINORA_CORS_ORIGINS: ${FINORA_PUBLIC_ORIGIN:-http://localhost:3000}
+      FINORA_CORS_ORIGINS: ${FINORA_PUBLIC_ORIGIN:-http://localhost:5087}
       FINORA_TRUSTED_PROXY_COUNT: ${FINORA_TRUSTED_PROXY_COUNT:-1}
       # Optional, off unless set. Paid providers are labelled in backend/.env.example.
       FINORA_LLM_PROVIDER: ${FINORA_LLM_PROVIDER:-none}
@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
     depends_on: [api]
     ports:
-      - "${FINORA_WEB_PORT:-3000}:3000"
+      - "${FINORA_WEB_PORT:-5087}:5087"
 
 volumes:
   mongodata:
