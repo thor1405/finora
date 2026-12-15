@@ -1,0 +1,75 @@
+# FINORA full stack: API + Web (+ optional local MongoDB and Redis).
+#   1. cp .env.example .env   and fill in the secrets (see README)
+#   2a. MongoDB Atlas:  set FINORA_MONGODB_URI in .env, then   docker compose up -d --build
+#   2b. Local MongoDB:  leave FINORA_MONGODB_URI empty, then   docker compose --profile local-db up -d --build
+#   3. open http://localhost:3000
+#
+# The local "mongo" service runs a single-node replica set (FINORA uses
+# multi-document transactions, which need one). The official mongo image is
+# multi-arch; on ARM64 it needs an ARMv8.2-A CPU (Raspberry Pi 5 yes, Pi 4 no).
+name: finora
+
+services:
+  mongo:
+    image: mongo:8
+    profiles: ["local-db"]
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      # Initiates the replica set on first start, then reports healthy once it has a primary.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }
+          ; quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo: { condition: service_healthy, required: false }
+      redis: { condition: service_healthy, required: false }
+    environment:
+      FINORA_ENVIRONMENT: ${FINORA_ENVIRONMENT:-production}
+      FINORA_MONGODB_URI: ${FINORA_MONGODB_URI:-mongodb://mongo:27017/?replicaSet=rs0}
+      FINORA_MONGODB_DB: ${FINORA_MONGODB_DB:-finora}
+      FINORA_REDIS_URL: ${FINORA_REDIS_URL:-}
+      FINORA_ENCRYPTION_KEYS: ${FINORA_ENCRYPTION_KEYS:?set FINORA_ENCRYPTION_KEYS in .env}
+      FINORA_SESSION_SECRET: ${FINORA_SESSION_SECRET:?set FINORA_SESSION_SECRET in .env}
+      FINORA_COOKIE_SECURE: ${FINORA_COOKIE_SECURE:-true}
+      FINORA_CORS_ORIGINS: ${FINORA_PUBLIC_ORIGIN:-http://localhost:3000}
+      FINORA_TRUSTED_PROXY_COUNT: ${FINORA_TRUSTED_PROXY_COUNT:-1}
+      # Optional, off unless set. Paid providers are labelled in backend/.env.example.
+      FINORA_LLM_PROVIDER: ${FINORA_LLM_PROVIDER:-none}
+      FINORA_LLM_API_KEY: ${FINORA_LLM_API_KEY:-}
+      FINORA_LLM_MODEL: ${FINORA_LLM_MODEL:-}
+      FINORA_LLM_BASE_URL: ${FINORA_LLM_BASE_URL:-}
+    expose: ["8000"]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        FINORA_API_URL: http://api:8000
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${FINORA_WEB_PORT:-3000}:3000"
+
+volumes:
+  mongodata:
