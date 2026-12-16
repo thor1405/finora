@@ -3,6 +3,9 @@ uvicorn[standard]>=0.32
 pymongo>=4.10
 pydantic>=2.9
 pydantic-settings>=2.6
+# IANA time-zone database for zoneinfo. Slim Linux images (and Windows) ship none, so every
+# time zone would be rejected without it.
+tzdata>=2024.1
 email-validator>=2.2
 argon2-cffi>=23.1
 pyotp>=2.9

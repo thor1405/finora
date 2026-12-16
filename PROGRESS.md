@@ -6,7 +6,7 @@ _Last updated: 2026-12-15 (Debts fixes, port 5087) · Status: **all 10 phases ha
 
 | Suite | Command | Result (local, Windows 11, MongoDB 8 single-node replica set) |
 |---|---|---|
-| Backend tests (unit, API, security, data isolation, every module) | `pytest` | **82 passed** |
+| Backend tests (unit, API, security, data isolation, every module) | `pytest` | **88 passed** |
 | Backend lint | `ruff check .` | clean |
 | Frontend types + lint | `npm run typecheck && npm run lint` | clean |
 | Frontend production build | `npm run build` | succeeds; 31 routes prerender as static shells |
@@ -55,6 +55,7 @@ _Last updated: 2026-12-15 (Debts fixes, port 5087) · Status: **all 10 phases ha
 - **Debts & EMIs page crashed when no debts existed yet**, so the first debt couldn't be added. The API sends no payoff strategy for an empty list, and the page now handles that. Verified in a browser: add debt → record payment → prepayment planner → snowball vs avalanche.
 - **Interest was charged on every payment.** A second payment in the same month was charged a full month's interest again. Now a month's interest is charged once, and a part payment leaves the rest of that month's interest for the next payment. Covered by a regression test.
 - The "payment too low" warning on interest-free loans with no monthly payment now says that no payment is set.
+- **Onboarding failed with "Some fields are invalid" on Linux servers.** Python's `zoneinfo` needs a time-zone database. `python:3.12-slim` (the Docker image) has none, and `tzdata` was only installed locally by accident through a leftover Postgres driver, so every time zone was rejected. `tzdata` is now a declared dependency, and a test checks it stays one. Validation errors now name the failing field.
 - **The web app is served on port 5087** (Docker, `npm start`, and the README section for the Raspberry Pi 5).
 
 ## Known issues

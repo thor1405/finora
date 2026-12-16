@@ -65,7 +65,7 @@ function OnboardingFlow({ user }: { user: User }) {
       await updatePrefs.mutateAsync({ ...prefs, onboarding_completed: true });
       router.replace("/dashboard");
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "Couldn't save your setup. Please try again.");
+      toast.error(e instanceof ApiError ? e.summary : "Couldn't save your setup. Please try again.");
     }
   }
 
@@ -146,7 +146,7 @@ function OnboardingFlow({ user }: { user: User }) {
                   </li>
                   <li className="flex gap-3 rounded-[var(--radius-md)] bg-bg-sunken/60 p-4">
                     <Wallet className="mt-0.5 size-5 shrink-0 text-subtle" />
-                    <div><p className="font-medium">Add wallets and opening balances</p><p className="text-[14px] text-muted">Arrives in Phase 2 with the ledger.</p></div>
+                    <div><p className="font-medium">Add wallets and opening balances</p><p className="text-[14px] text-muted">Next stop after this: Wallets in the sidebar.</p></div>
                   </li>
                 </ul>
               </>

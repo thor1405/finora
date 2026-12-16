@@ -29,6 +29,14 @@ export class ApiError extends Error {
     this.details = body.details;
   }
 
+  /** The message plus which fields failed, e.g. "Some fields are invalid. Timezone: Unknown time zone". */
+  get summary(): string {
+    const fields = Object.entries(this.fieldErrors);
+    if (!fields.length) return this.message;
+    const label = (f: string) => { const t = f.replace(/_/g, " ").replace(/\./g, " › "); return t.charAt(0).toUpperCase() + t.slice(1); };
+    return `${this.message} ${fields.map(([f, m]) => `${label(f)}: ${m.replace(/^Value error, /, "")}`).join("; ")}`;
+  }
+
   /** Field-level validation messages, keyed by field name. */
   get fieldErrors(): Record<string, string> {
     if (!Array.isArray(this.details)) return {};

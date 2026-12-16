@@ -349,3 +349,20 @@ def test_debt_interest_is_charged_once_per_month(user_client):
     fourth = user_client.post(f"{API}/debts/{did}/payments", json={"amount_minor": 500_000, "date": "2026-12-15"}).json()
     assert third["principal_minor"] == 0
     assert third["interest_minor"] + fourth["interest_minor"] == round((12_000_000 - 380_000) * 0.01)
+
+
+def test_tzdata_is_a_declared_dependency():
+    # Slim Linux images and Windows have no system time-zone database; without the tzdata package
+    # every time zone is rejected and onboarding fails with "Some fields are invalid".
+    from pathlib import Path
+
+    reqs = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(encoding="utf-8").lower()
+    assert any(line.strip().startswith("tzdata") for line in reqs.splitlines())
+
+
+@pytest.mark.parametrize("tz", ["Asia/Kolkata", "Asia/Calcutta", "UTC", "Europe/London", "America/New_York"])
+def test_onboarding_accepts_browser_time_zones(user_client, tz):
+    r = user_client.patch(f"{API}/account/preferences", json={"base_currency": "INR", "timezone": tz, "locale": "en-IN",
+                                                              "theme": "system", "motion_mode": "balanced",
+                                                              "onboarding_completed": True})
+    assert r.status_code == 200, r.text
